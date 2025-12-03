@@ -59,11 +59,20 @@ namespace McTools.Xrm.Connection.Utils
 
         private AuthenticationResult AcquireTokenInteractive(string[] scopes)
         {
-            return _app.AcquireTokenInteractive(scopes)
+            var builder = _app.AcquireTokenInteractive(scopes)
                 .WithPrompt(Prompt.SelectAccount)
-                .WithLoginHint(_connection.UserName)
-                .ExecuteAsync()
-                .ExecuteSync();
+                .WithLoginHint(_connection.UserName);
+
+            if (!_connection.UseSystemBrowser)
+            {
+                builder = builder.WithUseEmbeddedWebView(true);
+            }
+            else
+            {
+                builder = builder.WithUseEmbeddedWebView(false);
+            }
+
+            return builder.ExecuteAsync().ExecuteSync();
         }
 
         private Form GetMainForm()
