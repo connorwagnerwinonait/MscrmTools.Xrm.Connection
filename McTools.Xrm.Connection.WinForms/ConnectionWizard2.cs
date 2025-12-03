@@ -410,6 +410,9 @@ Note that this is required to validate this wizard",
                 CrmConnectionDetail.AzureAdAppId = cmfac.AzureAdAppId;
                 CrmConnectionDetail.NewAuthType = AuthenticationType.OAuth;
                 CrmConnectionDetail.UseMfa = true;
+                CrmConnectionDetail.UseSystemBrowser = cmfac.UseSystemBrowser;
+                CrmConnectionDetail.BrowserName = cmfac.BrowserName;
+                CrmConnectionDetail.BrowserProfile = cmfac.BrowserProfile;
 
                 if (CrmConnectionDetail.AzureAdAppId == Guid.Empty
                     || string.IsNullOrEmpty(CrmConnectionDetail.ReplyUrl))
@@ -857,6 +860,9 @@ Note that this is required to validate this wizard",
                 ctrl = new ConnectionMfaControl();
                 ((ConnectionMfaControl)ctrl).Username = CrmConnectionDetail.UserName;
                 ((ConnectionMfaControl)ctrl).ReplyUrl = CrmConnectionDetail.ReplyUrl;
+                ((ConnectionMfaControl)ctrl).UseSystemBrowser = CrmConnectionDetail.UseSystemBrowser;
+                ((ConnectionMfaControl)ctrl).BrowserName = CrmConnectionDetail.BrowserName;
+                ((ConnectionMfaControl)ctrl).BrowserProfile = CrmConnectionDetail.BrowserProfile;
                 if (CrmConnectionDetail.AzureAdAppId != Guid.Empty)
                 {
                     ((ConnectionMfaControl)ctrl).AzureAdAppId = CrmConnectionDetail.AzureAdAppId;

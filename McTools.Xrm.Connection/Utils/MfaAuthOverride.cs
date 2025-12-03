@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
 using Microsoft.Identity.Client;
-using Microsoft.Identity.Client.Broker;
 using Microsoft.Identity.Client.Extensions.Msal;
 using Microsoft.Xrm.Tooling.Connector;
+using McTools.Xrm.Connection;
 
 namespace McTools.Xrm.Connection.Utils
 {
@@ -26,7 +26,6 @@ namespace McTools.Xrm.Connection.Utils
             _app = PublicClientApplicationBuilder.Create(connection.AzureAdAppId.ToString())
                 .WithRedirectUri(connection.ReplyUrl)
                 .WithAuthority(AadAuthorityAudience.AzureAdMultipleOrgs)
-                .WithBroker(new BrokerOptions(BrokerOptions.OperatingSystems.Windows))
                 .WithParentActivityOrWindow(() => GetMainForm().Handle)
                 .Build();
 
@@ -59,11 +58,17 @@ namespace McTools.Xrm.Connection.Utils
 
         private AuthenticationResult AcquireTokenInteractive(string[] scopes)
         {
-            return _app.AcquireTokenInteractive(scopes)
+            var builder = _app.AcquireTokenInteractive(scopes)
                 .WithPrompt(Prompt.SelectAccount)
-                .WithLoginHint(_connection.UserName)
-                .ExecuteAsync()
-                .ExecuteSync();
+                .WithLoginHint(_connection.UserName);
+
+            // Use system browser if UseSystemBrowser is enabled (enables passkey support)
+            if (_connection.UseSystemBrowser)
+            {
+                builder = builder.WithUseEmbeddedWebView(false);
+            }
+
+            return builder.ExecuteAsync().ExecuteSync();
         }
 
         private Form GetMainForm()

@@ -2,12 +2,16 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Forms;
+using McTools.Xrm.Connection;
+using McTools.Xrm.Connection.WinForms;
 
 namespace McTools.Xrm.Connection.WinForms.CustomControls
 {
     public partial class ConnectionMfaControl : UserControl, IConnectionWizardControl
     {
         private ToolTip toolTip = new ToolTip();
+        private BrowserEnum selectedBrowser = BrowserEnum.None;
+        private string selectedBrowserProfile = null;
 
         public ConnectionMfaControl()
         {
@@ -45,11 +49,39 @@ For production use, you should create an AppId or ClientId that is specific to y
             set => txtUsername.Text = value;
         }
 
+        public bool UseSystemBrowser
+        {
+            get => chkUseSystemBrowser.Checked;
+            set => chkUseSystemBrowser.Checked = value;
+        }
+
+        public BrowserEnum BrowserName
+        {
+            get => selectedBrowser;
+            set
+            {
+                selectedBrowser = value;
+                UpdateBrowserProfileDisplay();
+            }
+        }
+
+        public string BrowserProfile
+        {
+            get => selectedBrowserProfile;
+            set
+            {
+                selectedBrowserProfile = value;
+                UpdateBrowserProfileDisplay();
+            }
+        }
+
         private void ConnectionOauthControl_Load(object sender, EventArgs e)
         {
             rdbUseCustomAppId.Checked = !txtAzureAdAppId.Text.Equals("51f81489-12ee-4a9e-aaae-a2591f45987d", StringComparison.InvariantCultureIgnoreCase);
 
             SetAppIdDisplay();
+            UpdateBrowserProfileDisplay();
+            UpdateBrowserControlsVisibility();
             txtUsername.Focus();
         }
 
@@ -91,6 +123,46 @@ For production use, you should create an AppId or ClientId that is specific to y
                 txtReplyUrl.Enabled = false;
                 txtAzureAdAppId.Text = @"51f81489-12ee-4a9e-aaae-a2591f45987d";
                 txtReplyUrl.Text = new Uri("app://58145B91-0C36-4500-8554-080854F2AC97").ToString();
+            }
+        }
+
+        private void chkUseSystemBrowser_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateBrowserControlsVisibility();
+        }
+
+        private void btnSelectBrowserProfile_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new BrowserSelectionDialog(selectedBrowser, selectedBrowserProfile))
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    selectedBrowser = dialog.Browser;
+                    selectedBrowserProfile = dialog.Profile;
+                    UpdateBrowserProfileDisplay();
+                }
+            }
+        }
+
+        private void UpdateBrowserControlsVisibility()
+        {
+            bool useSystemBrowser = chkUseSystemBrowser.Checked;
+            lblBrowserProfile.Enabled = useSystemBrowser;
+            pnlBrowserProfile.Enabled = useSystemBrowser;
+            btnSelectBrowserProfile.Enabled = useSystemBrowser;
+            lblBrowserProfileValue.Enabled = useSystemBrowser;
+        }
+
+        private void UpdateBrowserProfileDisplay()
+        {
+            if (selectedBrowser == BrowserEnum.None || string.IsNullOrEmpty(selectedBrowserProfile))
+            {
+                lblBrowserProfileValue.Text = "Default browser";
+            }
+            else
+            {
+                string browserName = selectedBrowser.ToString();
+                lblBrowserProfileValue.Text = $"{browserName} - {selectedBrowserProfile}";
             }
         }
     }

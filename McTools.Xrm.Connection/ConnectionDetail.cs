@@ -494,6 +494,12 @@ namespace McTools.Xrm.Connection
         public bool UseMfa { get; set; }
 
         /// <summary>
+        /// Get or set flag to know if we use system browser for OAuth authentication (enables passkey support)
+        /// </summary>
+        [Browsable(false)]
+        public bool UseSystemBrowser { get; set; }
+
+        /// <summary>
         /// Get or set flag to know if we use CRM Online
         /// </summary>
         [XmlIgnore]
@@ -603,10 +609,10 @@ namespace McTools.Xrm.Connection
             }
             else if (NewAuthType == AuthenticationType.OAuth && UseMfa)
             {
-                var path = Path.Combine(Path.GetTempPath(), ConnectionId.Value.ToString("B"));
-
-                var cs = HandleConnectionString($"AuthType=OAuth;Username={UserName};Url={OriginalUrl};AppId={AzureAdAppId};RedirectUri={ReplyUrl};TokenCacheStorePath={path};LoginPrompt=Auto");
-                crmSvc = new CrmServiceClient(cs);
+                // Use MfaAuthOverride for OAuth authentication with system browser support
+                CrmServiceClient.AuthOverrideHook = new Utils.MfaAuthOverride(this);
+                crmSvc = new CrmServiceClient(new Uri(OriginalUrl), true);
+                CrmServiceClient.AuthOverrideHook = null;
             }
             else if (!string.IsNullOrEmpty(clientSecret))
             {
@@ -843,6 +849,7 @@ namespace McTools.Xrm.Connection
             HomeRealmUrl = editedConnection.HomeRealmUrl;
             Timeout = editedConnection.Timeout;
             UseMfa = editedConnection.UseMfa;
+            UseSystemBrowser = editedConnection.UseSystemBrowser;
             ReplyUrl = editedConnection.ReplyUrl;
             AzureAdAppId = editedConnection.AzureAdAppId;
             clientSecret = editedConnection.clientSecret;
@@ -1152,6 +1159,7 @@ namespace McTools.Xrm.Connection
                 TimeoutTicks = TimeoutTicks,
                 UseIfd = UseIfd,
                 UseMfa = UseMfa,
+                UseSystemBrowser = UseSystemBrowser,
                 UserDomain = UserDomain,
                 UserName = UserName,
                 userPassword = userPassword,
@@ -1261,6 +1269,7 @@ namespace McTools.Xrm.Connection
                 || originalDetail.UseOnline != UseOnline
                 || originalDetail.UseSsl != UseSsl
                 || originalDetail.UseMfa != UseMfa
+                || originalDetail.UseSystemBrowser != UseSystemBrowser
                 || originalDetail.clientSecret != clientSecret
                 || originalDetail.AzureAdAppId != AzureAdAppId
                 || originalDetail.ReplyUrl != ReplyUrl
