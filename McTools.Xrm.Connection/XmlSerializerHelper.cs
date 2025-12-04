@@ -99,21 +99,34 @@ namespace McTools.Xrm.Connection
             {
                 XmlSerializer s = new XmlSerializer(o.GetType());
 
-                using (var fStream = File.Open(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite))
-                {
-                    fStream.SetLength(0);
-                }
-
-                using (var fStream = File.Open(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite))
+                // Write to temporary file first to avoid race condition with FileSystemWatcher
+                var tempPath = path + ".tmp";
+                using (var fStream = File.Open(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
                     using (StreamWriter writer = new StreamWriter(fStream))
                     {
                         s.Serialize(writer, o);
                     }
                 }
+
+                // Atomically replace the original file
+                if (File.Exists(path))
+                {
+                    File.Replace(tempPath, path, null);
+                }
+                else
+                {
+                    File.Move(tempPath, path);
+                }
             }
             catch (Exception error)
             {
+                // Clean up temp file if it exists
+                var tempPath = path + ".tmp";
+                if (File.Exists(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { }
+                }
                 throw new Exception("Error while serializing: " + error.Message);
             }
         }
@@ -130,21 +143,34 @@ namespace McTools.Xrm.Connection
             {
                 XmlSerializer s = new XmlSerializer(o.GetType(), type);
 
-                using (var fStream = File.Open(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite))
-                {
-                    fStream.SetLength(0);
-                }
-
-                using (var fStream = File.Open(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite))
+                // Write to temporary file first to avoid race condition with FileSystemWatcher
+                var tempPath = path + ".tmp";
+                using (var fStream = File.Open(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
                     using (StreamWriter writer = new StreamWriter(fStream))
                     {
                         s.Serialize(writer, o);
                     }
                 }
+
+                // Atomically replace the original file
+                if (File.Exists(path))
+                {
+                    File.Replace(tempPath, path, null);
+                }
+                else
+                {
+                    File.Move(tempPath, path);
+                }
             }
             catch (Exception error)
             {
+                // Clean up temp file if it exists
+                var tempPath = path + ".tmp";
+                if (File.Exists(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { }
+                }
                 throw new Exception("Error while serializing: " + error.Message);
             }
         }

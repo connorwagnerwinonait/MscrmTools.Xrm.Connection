@@ -23,8 +23,13 @@ namespace McTools.Xrm.Connection.Utils
             var path = Path.Combine(Path.GetTempPath(), connection.ConnectionId.Value.ToString("B"));
             var storageProperties = new StorageCreationPropertiesBuilder("token.cache", path).Build();
 
+            // When using system browser, MSAL requires a loopback redirect URI
+            var redirectUri = connection.UseSystemBrowser 
+                ? "http://localhost" 
+                : connection.ReplyUrl;
+
             _app = PublicClientApplicationBuilder.Create(connection.AzureAdAppId.ToString())
-                .WithRedirectUri(connection.ReplyUrl)
+                .WithRedirectUri(redirectUri)
                 .WithAuthority(AadAuthorityAudience.AzureAdMultipleOrgs)
                 .WithParentActivityOrWindow(() => GetMainForm().Handle)
                 .Build();
